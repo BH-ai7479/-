@@ -275,14 +275,20 @@ function render(all) {
       const tokens = [...g.name.toUpperCase().split(/(?<=[ /])/).map(t => t.trimEnd()), ...capParts];   // 공백·'/' 뒤에서 줄바꿈, 금액은 한 덩어리
       const longest = Math.max(...tokens.map(t => t.length));
       while (fs > 11 && longest * fs * cw > avail) fs--;   // 가장 긴 단어(금액 포함)가 잘리지 않도록 글자를 더 줄임
-      const maxCh = Math.max(Math.floor(avail / (fs * cw)), 3);
-      lines = [];
-      for (const t of tokens) {
-        const cur = lines.length ? lines[lines.length - 1] : null;
-        const joined = cur == null ? t : (cur.endsWith('/') ? cur + t : cur + ' ' + t);
-        if (cur != null && joined.length <= maxCh) lines[lines.length - 1] = joined; else lines.push(t);
-      }
+      const wrap = () => {
+        const maxCh = Math.max(Math.floor(avail / (fs * cw)), 3);
+        const res = [];
+        for (const t of tokens) {
+          const cur = res.length ? res[res.length - 1] : null;
+          const joined = cur == null ? t : (cur.endsWith('/') ? cur + t : cur + ' ' + t);
+          if (cur != null && joined.length <= maxCh) res[res.length - 1] = joined; else res.push(t);
+        }
+        return res;
+      };
+      lines = wrap();
+      while (lines.length > 3 && fs > 9) { fs--; lines = wrap(); }   // 3줄을 넘으면 글자를 더 줄여서라도 금액이 잘리지 않게 함
       if (lines.length > 3) lines = [lines[0], lines[1], lines.slice(2).join(' ')];
+      const maxCh = Math.max(Math.floor(avail / (fs * cw)), 3);
       lines = lines.map(t => t.length > maxCh ? t.slice(0, Math.max(maxCh - 1, 1)) + '…' : t);
     }
     const headH = HEADER + (lines.length - 1) * (fs + 3);
